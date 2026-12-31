@@ -1,0 +1,703 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guide — All-in-One AI Workspace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ink: '#09090B',
+            card: '#111114',
+            line: '#232329',
+            violetGlow: '#8B5CF6',
+            emeraldGlow: '#10B981',
+            skyGlow: '#38BDF8',
+          },
+          animation: {
+            'pop': 'pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          },
+          keyframes: {
+            pop: {
+              '0%': { opacity: '0', transform: 'translateY(8px) scale(0.98)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #09090B;
+      background-image:
+        radial-gradient(at 15% 10%, rgba(139, 92, 246, 0.14) 0px, transparent 45%),
+        radial-gradient(at 85% 15%, rgba(56, 189, 248, 0.12) 0px, transparent 45%),
+        radial-gradient(at 50% 90%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+      color: #F4F4F5;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #27272A; border-radius: 9999px; }
+
+    .dock-glass {
+      background: rgba(17, 17, 20, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bento-card {
+      background: rgba(17, 17, 20, 0.85);
+      border: 1px solid #232329;
+      transition: all 0.25s ease;
+    }
+    .bento-card:hover {
+      border-color: rgba(139, 92, 246, 0.45);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px -12px rgba(139, 92, 246, 0.25);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; animation: pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-violet-500/30 selection:text-violet-200">
+
+  <!-- Toast Stack -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Floating Navigation Dock -->
+  <header class="sticky top-0 z-40 px-4 pt-3 pb-2">
+    <div class="max-w-6xl mx-auto dock-glass rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-2xl shadow-black/40">
+      <!-- Brand -->
+      <button onclick="openView('home')" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-sky-400 flex items-center justify-center shadow-lg shadow-violet-500/25 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 6.6L21 12l-6.8 2.4L12 21l-2.2-6.6L3 12l6.8-2.4L12 3z" />
+          </svg>
+        </div>
+        <div class="text-left hidden sm:block">
+          <span class="font-bold text-base tracking-tight text-white block leading-none">Guide</span>
+          <span class="text-[10px] font-medium text-zinc-400 tracking-wider uppercase">AI Workspace</span>
+        </div>
+      </button>
+
+      <!-- Center Segmented Navigation -->
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+        <button data-view="home" onclick="openView('home')" class="dock-btn px-3 py-1.5 rounded-xl text-xs font-medium transition-all bg-white text-zinc-950 shadow-sm shrink-0">Hub</button>
+      <!-- Status Pill & Global AI Voice Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="global-voice-btn" onclick="toggleGlobalVoice()" title="Toggle Global AI Voice" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-line text-[11px] font-medium text-zinc-400 hover:text-white transition-all">
+          <svg id="gv-icon-on" class="w-3.5 h-3.5 text-emerald-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/></svg>
+          <svg id="gv-icon-off" class="w-3.5 h-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+          <span id="gv-label" class="hidden sm:inline">Voice Off</span>
+        </button>
+        <div class="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-400 shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Ready
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 flex flex-col">
+
+    <!-- 0. HOME BENTO HUB -->
+    <section id="view-home" class="view-panel active flex-col gap-6">
+      <!-- Hero -->
+      <div class="text-center max-w-2xl mx-auto pt-4 pb-2 space-y-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/25 text-violet-300 text-xs font-medium">
+          All-in-One Creative & Coding AI
+        </span>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+          Build anything with <span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-400 to-sky-400">Guide</span>
+        </h1>
+        <p class="text-sm sm:text-base text-zinc-400">
+          One clean workspace for AI chat, live coding, image generation, video storyboards, and real-time voice.
+        </p>
+        <!-- Quick Command Bar -->
+        <form onsubmit="handleHeroSearch(event)" class="pt-3 flex items-center gap-2 max-w-xl mx-auto">
+          <input id="hero-input" type="text" placeholder="Ask Guide to write code, create an image, or explain anything..." class="flex-1 bg-card border border-line rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-violet-500 transition-colors shadow-lg" />
+          <button type="submit" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-sky-500 hover:from-violet-500 hover:to-sky-400 text-white text-sm font-semibold shadow-lg shadow-violet-500/25 transition-all shrink-0">
+            Ask
+          </button>
+        </form>
+      </div>
+
+      <!-- Bento Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+        <!-- Coding Card (Spans 2 on desktop) -->
+        <button onclick="openView('code')" class="bento-card md:col-span-2 rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px] group">
+          <div class="flex items-start justify-between">
+            <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+            </div>
+            <span class="text-xs font-medium text-zinc-500 group-hover:text-sky-400 transition-colors">Open Studio →</span>
+          </div>
+          <div class="pt-6">
+            <h2 class="text-xl font-bold text-white">AI Coding Studio</h2>
+            <p class="text-sm text-zinc-400 mt-1">Generate, debug, and run HTML/CSS/JS live inside a built-in sandbox preview.</p>
+          </div>
+        </button>
+
+        <!-- Chat Card -->
+        <button onclick="openView('chat')" class="bento-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[190px] group">
+          <div class="flex items-start justify-between">
+            <div class="w-11 h-11 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            </div>
+            <span class="text-xs font-medium text-zinc-500 group-hover:text-violet-400 transition-colors">Open →</span>
+          </div>
+          <div class="pt-6">
+            <h2 class="text-xl font-bold text-white">AI Chat</h2>
+            <p class="text-sm text-zinc-400 mt-1">Brainstorm, summarize, write, and translate effortlessly.</p>
+          </div>
+        </button>
+
+        <!-- Image Card -->
+        <button onclick="openView('image')" class="bento-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[180px] group">
+          <div class="flex items-start justify-between">
+            <div class="w-11 h-11 rounded-2xl bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center justify-center text-fuchsia-400">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <span class="text-xs font-medium text-zinc-500 group-hover:text-fuchsia-400 transition-colors">Open →</span>
+          </div>
+          <div class="pt-5">
+            <h2 class="text-lg font-bold text-white">Image Creation</h2>
+            <p class="text-xs text-zinc-400 mt-1">Turn text into stylized artwork with aspect ratio & style presets.</p>
+          </div>
+        </button>
+
+        <!-- Video Card -->
+        <button onclick="openView('video')" class="bento-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[180px] group">
+          <div class="flex items-start justify-between">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </div>
+            <span class="text-xs font-medium text-zinc-500 group-hover:text-amber-400 transition-colors">Open →</span>
+          </div>
+          <div class="pt-5">
+            <h2 class="text-lg font-bold text-white">Video Creation</h2>
+            <p class="text-xs text-zinc-400 mt-1">Generate animated storyboards & scripts with frame export.</p>
+          </div>
+        </button>
+
+        <!-- Voice Card -->
+        <button onclick="openView('voice')" class="bento-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[180px] group">
+          <div class="flex items-start justify-between">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+            </div>
+            <span class="text-xs font-medium text-zinc-500 group-hover:text-emerald-400 transition-colors">Open →</span>
+          </div>
+          <div class="pt-5">
+            <h2 class="text-lg font-bold text-white">AI Voice Studio</h2>
+            <p class="text-xs text-zinc-400 mt-1">Natural text-to-speech, mic input & live waveform visualizer.</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 1. AI CHAT VIEW -->
+    <section id="view-chat" class="view-panel flex-col gap-4 h-[calc(100vh-120px)]">
+      <div class="flex-1 bg-card border border-line rounded-3xl p-4 sm:p-6 overflow-y-auto flex flex-col gap-4" id="chat-log">
+        <div class="max-w-[85%] bg-zinc-900 border border-line rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-zinc-200 leading-relaxed">
+          <div class="flex items-center justify-between gap-4 mb-1">
+            <span class="font-semibold text-violet-400 text-xs flex items-center gap-1.5">
+              Guide
+              <span class="speaking-dots hidden items-center gap-0.5"><span class="w-1 h-2 bg-emerald-400 rounded-full animate-pulse"></span><span class="w-1 h-3 bg-emerald-400 rounded-full animate-pulse"></span><span class="w-1 h-2 bg-emerald-400 rounded-full animate-pulse"></span></span>
+            </span>
+            <button onclick="toggleBubbleSpeech(this, `Hi! I'm Guide. Ask me anything—from coding questions to creative writing, translations, or quick summaries.`)" class="text-[11px] text-zinc-400 hover:text-emerald-400 flex items-center gap-1 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M11 5L6 9H2v6h4l5 4V5z"/></svg>
+              <span>Listen</span>
+            </button>
+          </div>
+          Hi! I'm Guide. Ask me anything—from coding questions to creative writing, translations, or quick summaries.
+        </div>
+      </div>
+      <form onsubmit="submitChat(event)" class="flex gap-2">
+        <button type="button" id="chat-mic-btn" onclick="dictateToChat()" title="Dictate message" class="px-3.5 py-3.5 rounded-2xl bg-card border border-line text-zinc-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+        </button>
+        <input id="chat-box" type="text" placeholder="Message Guide or tap the mic..." class="flex-1 bg-card border border-line rounded-2xl px-4 py-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-violet-500" />
+        <button type="submit" class="px-6 py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors">Send</button>
+      </form>
+    </section>
+
+    <!-- 2. AI CODING VIEW -->
+    <section id="view-code" class="view-panel flex-col gap-4">
+      <div class="bg-card border border-line rounded-3xl p-3 flex flex-col sm:flex-row gap-2">
+        <input id="code-task" type="text" placeholder="Describe what to build (e.g. A glowing music player card)..." class="flex-1 bg-zinc-950 border border-line rounded-2xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500" />
+        <button onclick="buildCode()" id="code-gen-btn" class="px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-sm font-semibold transition-colors shrink-0">Generate</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-[460px]">
+        <div class="bg-card border border-line rounded-3xl flex flex-col overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-line flex items-center justify-between text-xs text-zinc-400">
+            <span class="font-mono">index.html</span>
+            <div class="flex gap-2">
+              <button onclick="syncPreview()" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">Run</button>
+              <button onclick="copyEditorCode()" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700">Copy</button>
+            </div>
+          </div>
+          <textarea id="editor-code" spellcheck="false" class="flex-1 bg-zinc-950 text-emerald-300 font-mono text-xs p-4 focus:outline-none resize-none">&lt;!DOCTYPE html&gt;
+&lt;html&gt;&lt;body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#09090B;font-family:sans-serif;color:#fff;"&gt;
+  &lt;div style="padding:2rem 2.5rem;border-radius:1.5rem;background:#111114;border:1px solid #27272A;text-align:center;box-shadow:0 20px 50px rgba(139,92,246,0.2);"&gt;
+    &lt;div style="font-size:2.5rem;font-weight:800;background:linear-gradient(90deg,#A78BFA,#38BDF8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;" id="t"&gt;00:00:00&lt;/div&gt;
+    &lt;p style="color:#A1A1AA;font-size:0.85rem;margin-top:0.5rem;"&gt;Guide Live Code Sandbox&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;script&gt;setInterval(()=&gt;document.getElementById('t').textContent=new Date().toLocaleTimeString(),1000)&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;</textarea>
+        </div>
+        <div class="bg-card border border-line rounded-3xl flex flex-col overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-line flex items-center justify-between text-xs text-zinc-400">
+            <span>Preview Window</span>
+            <span class="text-emerald-400">● Live</span>
+          </div>
+          <iframe id="sandbox-frame" class="flex-1 w-full bg-white" sandbox="allow-scripts"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. IMAGE CREATION VIEW -->
+    <section id="view-image" class="view-panel flex-col gap-4">
+      <div class="bg-card border border-line rounded-3xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="image-prompt" type="text" placeholder="Describe your image (e.g. Astronaut relaxing on a neon rooftop)..." class="flex-1 bg-zinc-950 border border-line rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-fuchsia-500" />
+          <button onclick="createImage()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-500 hover:to-violet-500 text-white text-sm font-semibold shrink-0">Create Image</button>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button onclick="pickStyle(this,'Photorealistic')" class="style-chip px-3 py-1 rounded-full bg-white text-zinc-950 font-medium">Photorealistic</button>
+          <button onclick="pickStyle(this,'3D Render')" class="style-chip px-3 py-1 rounded-full bg-zinc-900 text-zinc-400 border border-line hover:text-white">3D Render</button>
+          <button onclick="pickStyle(this,'Anime')" class="style-chip px-3 py-1 rounded-full bg-zinc-900 text-zinc-400 border border-line hover:text-white">Anime</button>
+          <button onclick="pickStyle(this,'Cyberpunk')" class="style-chip px-3 py-1 rounded-full bg-zinc-900 text-zinc-400 border border-line hover:text-white">Cyberpunk</button>
+        </div>
+      </div>
+      <div class="bg-card border border-line rounded-3xl p-6 min-h-[380px] flex flex-col items-center justify-center">
+        <div id="img-spinner" class="hidden flex-col items-center gap-2 text-zinc-400 text-sm">
+          <div class="w-8 h-8 border-2 border-fuchsia-500/30 border-t-fuchsia-400 rounded-full animate-spin"></div>
+          Generating artwork...
+        </div>
+        <p id="img-empty" class="text-sm text-zinc-500">Your generated image will appear here.</p>
+        <img id="img-out" class="hidden max-h-[480px] rounded-2xl border border-line shadow-2xl" alt="Guide generated artwork" />
+      </div>
+    </section>
+
+    <!-- 4. VIDEO CREATION VIEW -->
+    <section id="view-video" class="view-panel flex-col gap-4">
+      <div class="bg-card border border-line rounded-3xl p-3 flex flex-col sm:flex-row gap-2">
+        <input id="vid-input" type="text" placeholder="Describe a short video story..." class="flex-1 bg-zinc-950 border border-line rounded-2xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500" />
+        <button onclick="buildStoryboard()" class="px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-sm font-semibold shrink-0">Generate Video</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-card border border-line rounded-3xl p-4 flex flex-col gap-3">
+          <canvas id="vid-canvas" class="w-full aspect-video rounded-2xl bg-black border border-line"></canvas>
+          <div class="flex items-center justify-between">
+            <button onclick="togglePlay()" id="play-toggle" class="px-4 py-2 rounded-xl bg-white text-zinc-950 text-xs font-semibold">Play</button>
+            <span id="scene-counter" class="text-xs font-mono text-zinc-400">Scene 1 / 4</span>
+            <button onclick="saveFrame()" class="px-3 py-2 rounded-xl bg-zinc-900 border border-line text-zinc-300 text-xs hover:text-white">Save Frame</button>
+          </div>
+        </div>
+        <div id="scene-cards" class="bg-card border border-line rounded-3xl p-4 space-y-2.5 overflow-y-auto max-h-[380px]"></div>
+      </div>
+    </section>
+
+    <!-- 5. AI VOICE VIEW -->
+    <section id="view-voice" class="view-panel flex-col gap-4 max-w-3xl w-full mx-auto">
+      <!-- Talk to Guide Live Orb -->
+      <div class="bg-card border border-line rounded-3xl p-6 flex flex-col items-center gap-4">
+        <button id="talk-orb" onclick="talkToGuide()" class="w-24 h-24 rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-emerald-400 flex items-center justify-center shadow-2xl shadow-violet-500/30 hover:scale-105 active:scale-95 transition-all relative">
+          <span id="orb-ring" class="absolute inset-0 rounded-full border-2 border-emerald-400/50 hidden animate-ping"></span>
+          <svg class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+        </button>
+        <div class="text-center">
+          <span id="voice-badge" class="text-xs font-semibold text-emerald-400 uppercase tracking-wider block">Tap to Talk to Guide</span>
+          <p id="live-transcript" class="text-xs text-zinc-400 mt-1 max-w-md min-h-[1rem]">Speak a question and Guide will reply aloud.</p>
+        </div>
+        <canvas id="voice-canvas" class="w-full h-24 rounded-2xl bg-zinc-950 border border-line"></canvas>
+      </div>
+
+      <!-- Voice Settings & Manual TTS -->
+      <div class="bg-card border border-line rounded-3xl p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400">System Voice</label>
+            <select id="voice-select" class="w-full bg-zinc-950 border border-line rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="">Default Voice</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] font-medium text-zinc-400">
+              <label>Speed</label>
+              <span id="rate-val" class="text-emerald-400 font-mono">1.0x</span>
+            </div>
+            <input id="voice-rate" type="range" min="0.5" max="2.0" step="0.1" value="1.0" oninput="document.getElementById('rate-val').textContent=this.value+'x'" class="w-full accent-emerald-500" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] font-medium text-zinc-400">
+              <label>Pitch</label>
+              <span id="pitch-val" class="text-emerald-400 font-mono">1.0</span>
+            </div>
+            <input id="voice-pitch" type="range" min="0.5" max="1.5" step="0.1" value="1.0" oninput="document.getElementById('pitch-val').textContent=this.value" class="w-full accent-emerald-500" />
+          </div>
+        </div>
+        <textarea id="tts-input" rows="3" class="w-full bg-zinc-950 border border-line rounded-2xl p-4 text-sm text-white focus:outline-none focus:border-emerald-500 resize-none">Welcome to the new Guide AI workspace. Everything you need—chat, coding, images, video, and voice—is right here.</textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2">
+            <button onclick="speakNow()" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold">Speak Aloud</button>
+            <button onclick="testVoice()" class="px-4 py-2.5 rounded-2xl bg-zinc-900 border border-line text-zinc-200 text-xs hover:text-white">Test Voice</button>
+            <button onclick="stopNow()" class="px-4 py-2.5 rounded-2xl bg-zinc-900 border border-line text-zinc-400 text-xs hover:text-white">Stop</button>
+          </div>
+          <button onclick="listenMic()" class="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium hover:bg-rose-500/25">Mic to Text</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const apiKey = "";
+    let activeStyle = "Photorealistic";
+    let globalVoiceEnabled = false;
+    let availableVoices = [];
+    let currentUtterance = null;
+    function toggleGlobalVoice() {
+      globalVoiceEnabled = !globalVoiceEnabled;
+      document.getElementById("gv-icon-on").classList.toggle("hidden", !globalVoiceEnabled);
+      document.getElementById("gv-icon-off").classList.toggle("hidden", globalVoiceEnabled);
+      const lbl = document.getElementById("gv-label");
+      lbl.textContent = globalVoiceEnabled ? "Voice On" : "Voice Off";
+      const btn = document.getElementById("global-voice-btn");
+      btn.className = globalVoiceEnabled
+        ? "flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-medium text-emerald-300 transition-all"
+        : "flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-line text-[11px] font-medium text-zinc-400 hover:text-white transition-all";
+      if (!globalVoiceEnabled) stopNow();
+      toast(globalVoiceEnabled ? "AI Voice Enabled" : "AI Voice Muted");
+    }
+
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      availableVoices = speechSynthesis.getVoices();
+      const sel = document.getElementById("voice-select");
+      if (!sel) return;
+      sel.innerHTML = `<option value="">Default System Voice</option>` + availableVoices.map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join("");
+    }
+    if ("speechSynthesis" in window) {
+      populateVoices();
+      speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    function speakText(text, onStartCb, onEndCb) {
+      if (!("speechSynthesis" in window)) return toast("Speech synthesis not supported.");
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const idx = document.getElementById("voice-select")?.value;
+      if (idx !== "" && availableVoices[idx]) u.voice = availableVoices[idx];
+      u.rate = parseFloat(document.getElementById("voice-rate")?.value || "1.0");
+      u.pitch = parseFloat(document.getElementById("voice-pitch")?.value || "1.0");
+      u.onstart = () => { waveOn = true; currentUtterance = u; if (onStartCb) onStartCb(); };
+      u.onend = () => { waveOn = false; currentUtterance = null; if (onEndCb) onEndCb(); };
+      u.onerror = () => { waveOn = false; currentUtterance = null; if (onEndCb) onEndCb(); };
+      speechSynthesis.speak(u);
+    }
+
+    function toggleBubbleSpeech(btn, text) {
+      const label = btn.querySelector("span");
+      const dots = btn.closest("div").querySelector(".speaking-dots");
+      if (label.textContent === "Stop") {
+        stopNow();
+        label.textContent = "Listen";
+        if (dots) { dots.classList.add("hidden"); dots.classList.remove("inline-flex"); }
+        return;
+      }
+      document.querySelectorAll(".speaking-dots").forEach(d => { d.classList.add("hidden"); d.classList.remove("inline-flex"); });
+      speakText(
+        text,
+        () => { label.textContent = "Stop"; if (dots) { dots.classList.remove("hidden"); dots.classList.add("inline-flex"); } },
+        () => { label.textContent = "Listen"; if (dots) { dots.classList.add("hidden"); dots.classList.remove("inline-flex"); } }
+      );
+    }
+
+    function dictateToChat() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast("Speech recognition not supported in this browser.");
+      const r = new SR();
+      const btn = document.getElementById("chat-mic-btn");
+      btn.classList.add("border-rose-500", "text-rose-400");
+      r.onresult = e => {
+        document.getElementById("chat-box").value = e.results[0][0].transcript;
+        toast("Voice captured!");
+      };
+      r.onend = () => btn.classList.remove("border-rose-500", "text-rose-400");
+      r.onerror = () => btn.classList.remove("border-rose-500", "text-rose-400");
+      r.start();
+    }
+
+    // Chat
+    function addBubble(role, text) {
+      const log = document.getElementById("chat-log");
+      const div = document.createElement("div");
+      if (role === "user") {
+        div.className = "ml-auto max-w-[80%] bg-violet-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm";
+        div.textContent = text;
+      } else {
+        div.className = "max-w-[85%] bg-zinc-900 border border-line text-zinc-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed";
+        div.innerHTML = `<div class="flex items-center justify-between gap-4 mb-1">
+          <span class="font-semibold text-violet-400 text-xs flex items-center gap-1.5">
+            Guide
+            <span class="speaking-dots hidden items-center gap-0.5"><span class="w-1 h-2 bg-emerald-400 rounded-full animate-pulse"></span><span class="w-1 h-3 bg-emerald-400 rounded-full animate-pulse"></span><span class="w-1 h-2 bg-emerald-400 rounded-full animate-pulse"></span></span>
+          </span>
+          <button class="listen-btn text-[11px] text-zinc-400 hover:text-emerald-400 flex items-center gap-1 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M11 5L6 9H2v6h4l5 4V5z"/></svg>
+            <span>Listen</span>
+          </button>
+        </div><div class="msg-body"></div>`;
+        div.querySelector(".msg-body").textContent = text;
+        div.querySelector(".listen-btn").onclick = function() { toggleBubbleSpeech(this, div.querySelector(".msg-body").textContent); };
+      }
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      return div;
+    }
+    async function submitChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById("chat-box");
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = "";
+      addBubble("user", msg);
+      const ai = addBubble("ai", "Thinking...");
+      const bodyEl = ai.querySelector(".msg-body");
+      let reply = "";
+      try {
+        reply = await callGemini(msg);
+      } catch {
+        reply = `Guide (Preview Mode): Received "${msg}". Connect a live API key for real-time responses, or explore Coding, Video, and Voice studios right now!`;
+      }
+      bodyEl.textContent = reply;
+      if (globalVoiceEnabled) {
+        toggleBubbleSpeech(ai.querySelector(".listen-btn"), reply);
+      }
+    }
+
+    // Code
+    function syncPreview() {
+      document.getElementById("sandbox-frame").srcdoc = document.getElementById("editor-code").value;
+    }
+    function copyEditorCode() {
+      const el = document.getElementById("editor-code");
+      el.select();
+      document.execCommand("copy");
+      toast("Code copied!");
+    }
+    async function buildCode() {
+      const task = document.getElementById("code-task").value.trim() || "A sleek counter card";
+      const btn = document.getElementById("code-gen-btn");
+      btn.textContent = "Building...";
+      try {
+        const out = await callGemini(`Return ONLY raw runnable single-file HTML/CSS/JS for: ${task}`);
+        document.getElementById("editor-code").value = out.replace(/^```[\w]*\n?/, "").replace(/```$/, "").trim();
+        syncPreview();
+        toast("Code generated!");
+      } catch {
+        document.getElementById("editor-code").value = `<!DOCTYPE html><html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#09090B;color:#fff;font-family:sans-serif;"><div style="background:#111114;border:1px solid #27272A;padding:2rem;border-radius:1.25rem;text-align:center;"><h2 style="margin:0 0 8px;color:#38BDF8;">${task.replace(/</g,"&lt;")}</h2><button onclick="this.textContent='Done ✓'" style="margin-top:12px;padding:8px 18px;border:none;border-radius:10px;background:#8B5CF6;color:#fff;cursor:pointer;">Interact</button></div></body></html>`;
+        syncPreview();
+        toast("Loaded interactive preview!");
+      } finally {
+        btn.textContent = "Generate";
+      }
+    }
+
+    // Image
+    function pickStyle(btn, style) {
+      activeStyle = style;
+      document.querySelectorAll(".style-chip").forEach(c => {
+        c.className = "style-chip px-3 py-1 rounded-full bg-zinc-900 text-zinc-400 border border-line hover:text-white";
+      });
+      btn.className = "style-chip px-3 py-1 rounded-full bg-white text-zinc-950 font-medium";
+    }
+    async function createImage() {
+      const p = document.getElementById("image-prompt").value.trim();
+      if (!p) return toast("Enter an image prompt first.");
+      document.getElementById("img-empty").classList.add("hidden");
+      document.getElementById("img-out").classList.add("hidden");
+      document.getElementById("img-spinner").classList.remove("hidden");
+      document.getElementById("img-spinner").classList.add("flex");
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: `${p}, ${activeStyle}` }] }],
+            generationConfig: { responseModalities: ["IMAGE"] }
+          })
+        });
+        const d = await res.json();
+        const part = d?.candidates?.[0]?.content?.parts?.find(x => x.inlineData);
+        if (!part) throw new Error("no img");
+        document.getElementById("img-out").src = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+      } catch {
+        document.getElementById("img-out").src = `https://placehold.co/800x450/111114/A78BFA?text=${encodeURIComponent(p.slice(0,28))}+(${encodeURIComponent(activeStyle)})`;
+        toast("Showing styled preview card.");
+      } finally {
+        document.getElementById("img-spinner").classList.add("hidden");
+        document.getElementById("img-spinner").classList.remove("flex");
+        document.getElementById("img-out").classList.remove("hidden");
+      }
+    }
+
+    // Video
+    function drawSceneList() {
+      document.getElementById("scene-cards").innerHTML = scenes.map((s, i) => `
+        <div onclick="sceneIdx=${i};tick=0;drawSceneList();drawVideo();" class="p-3 rounded-2xl border cursor-pointer text-xs transition-all ${i===sceneIdx ? 'bg-violet-500/15 border-violet-500/40 text-white' : 'bg-zinc-950 border-line text-zinc-400'}">
+          <div class="font-semibold text-amber-400 mb-0.5">${i+1}. ${s.title}</div>
+          <p>${s.text}</p>
+        </div>
+      `).join("");
+      document.getElementById("scene-counter").textContent = `Scene ${sceneIdx+1} / ${scenes.length}`;
+    }
+    function drawVideo() {
+      const c = document.getElementById("vid-canvas");
+      c.width = c.clientWidth || 640;
+      c.height = c.clientHeight || 360;
+      const ctx = c.getContext("2d");
+      const s = scenes[sceneIdx];
+      const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+      g.addColorStop(0, s.c1);
+      g.addColorStop(1, s.c2);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 28px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(s.title, c.width/2, c.height/2 - 10);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "14px Inter, sans-serif";
+      ctx.fillText(s.text, c.width/2, c.height/2 + 20);
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      ctx.fillRect(24, c.height-14, c.width-48, 3);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(24, c.height-14, (c.width-48) * Math.min(1, tick/160), 3);
+    }
+    function stepVideo() {
+      if (!playing) return;
+      tick++;
+      if (tick > 160) { tick = 0; sceneIdx = (sceneIdx+1)%scenes.length; drawSceneList(); }
+      drawVideo();
+      rafId = requestAnimationFrame(stepVideo);
+    }
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById("play-toggle").textContent = playing ? "Pause" : "Play";
+      if (playing) stepVideo(); else cancelAnimationFrame(rafId);
+    }
+    function saveFrame() {
+      const a = document.createElement("a");
+      a.href = document.getElementById("vid-canvas").toDataURL("image/png");
+      a.download = `guide-frame-${sceneIdx+1}.png`;
+      a.click();
+    }
+    function buildStoryboard() {
+      const p = document.getElementById("vid-input").value.trim() || "A futuristic story";
+      scenes = [
+        { title: "Opening", text: p, c1: "#09090B", c2: "#7C3AED" },
+        { title: "Build", text: "Motion and energy rise across the scene.", c1: "#0C4A6E", c2: "#38BDF8" },
+        { title: "Climax", text: "Color and light converge in harmony.", c1: "#4A044E", c2: "#EC4899" },
+        { title: "Finale", text: "Crafted in Guide Video Studio.", c1: "#064E3B", c2: "#10B981" }
+      ];
+      sceneIdx = 0; tick = 0;
+      drawSceneList(); drawVideo();
+      toast("Storyboard ready!");
+    }
+
+    // Voice
+    function drawWave() {
+      const c = document.getElementById("voice-canvas");
+      c.width = c.clientWidth || 600;
+      c.height = c.clientHeight || 96;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.beginPath();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = waveOn ? "#34D399" : "#52525B";
+      for (let x = 0; x < c.width; x++) {
+        const amp = waveOn ? 24 : 4;
+        const y = c.height/2 + Math.sin(x*0.035 + wPhase) * amp * Math.sin((x/c.width)*Math.PI);
+        if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+      wPhase += waveOn ? 0.14 : 0.03;
+      if (document.getElementById("view-voice").classList.contains("active")) requestAnimationFrame(drawWave);
+    }
+    function talkToGuide() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast("Mic not supported here.");
+      const r = new SR();
+      const ring = document.getElementById("orb-ring");
+      const badge = document.getElementById("voice-badge");
+      const trans = document.getElementById("live-transcript");
+      ring.classList.remove("hidden");
+      waveOn = true;
+      badge.textContent = "Listening...";
+      r.onresult = async e => {
+        const said = e.results[0][0].transcript;
+        trans.textContent = `You: "${said}"`;
+        badge.textContent = "Thinking...";
+        let reply = "";
+        try {
+          reply = await callGemini(said);
+        } catch {
+          reply = `I heard you say "${said}". Connect a live Gemini API key for full AI conversations!`;
+        }
+        trans.textContent = `Guide: ${reply}`;
+        document.getElementById("tts-input").value = reply;
+        speakText(reply, () => { badge.textContent = "Speaking..."; }, () => { badge.textContent = "Tap to Talk to Guide"; });
+      };
+      r.onerror = () => { ring.classList.add("hidden"); waveOn = false; badge.textContent = "Tap to Talk to Guide"; };
+      r.onend = () => ring.classList.add("hidden");
+      r.start();
+    }
+    function testVoice() {
+      speakText("Hello! I am Guide, your AI voice assistant.", () => { document.getElementById("voice-badge").textContent = "Speaking..."; }, () => { document.getElementById("voice-badge").textContent = "Tap to Talk to Guide"; });
+    }
+    function speakNow() {
+      speakText(document.getElementById("tts-input").value, () => { document.getElementById("voice-badge").textContent = "Speaking..."; }, () => { document.getElementById("voice-badge").textContent = "Tap to Talk to Guide"; });
+    }
+    function stopNow() {
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      waveOn = false;
+      const b = document.getElementById("voice-badge");
+      if (b) b.textContent = "Tap to Talk to Guide";
+    }
+    function listenMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast("Mic not supported here.");
+      const r = new SR();
+      waveOn = true;
+      document.getElementById("voice-badge").textContent = "Listening...";
+      r.onresult = e => { document.getElementById("tts-input").value = e.results[0][0].transcript; toast("Captured!"); };
+      r.onend = () => { waveOn = false; document.getElementById("voice-badge").textContent = "Tap to Talk to Guide"; };
+      r.start();
+    }
+
+    window.onload = () => {
+      syncPreview();
+      drawSceneList();
+      drawVideo();
+    };
+  </script>
+</body>
+</html>
+```
